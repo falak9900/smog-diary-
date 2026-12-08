@@ -1,40 +1,199 @@
-Smog Diary
-Made for people in Islamabad. Check what the air means for you today, then track how you feel. Over time you will see whether bad air days match your symptoms.
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Smog Diary</title>
+<meta name="claude:search" content="A small air quality tool. You enter a PM2.5 reading, it converts it to an AQI level with plain-language health advice for your group (asthma, children, elderly, healthy adults), and you log symptoms like cough or headache. It charts symptoms against air quality over time. Similar to an AQI checker with a health diary.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f5;--ink:#16303b;--mute:#58707c;--card:#fff;--line:#d3dde3;--accent:#1f6f8b;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10222b;--ink:#e6f0f4;--mute:#9bb2bd;--card:#173340;--line:#2a4856;--accent:#6cc0dc;color-scheme:dark}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Bricolage Grotesque",system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:2rem;font-weight:800;margin:8px 0 2px;letter-spacing:-.02em}
+h2{font-size:1.15rem;margin:0 0 10px}
+.sub{color:var(--mute);margin:0 0 18px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+label{display:block;font-weight:600;margin:10px 0 4px}
+input[type=number],select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+button{font:inherit;font-weight:600;padding:12px 16px;border:0;border-radius:10px;background:var(--accent);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--mute);border:1px solid var(--line)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#gauge{border-radius:14px;padding:18px;color:#111;transition:background .3s}
+#gauge .n{font-size:4rem;font-weight:800;line-height:1}
+#gauge .l{font-size:1.2rem;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chips label{display:flex;align-items:center;gap:6px;margin:0;font-weight:400;border:1px solid var(--line);padding:8px 12px;border-radius:999px;cursor:pointer}
+.row{display:flex;gap:8px;margin-top:12px}
+.scroll{overflow-x:auto}
+small{color:var(--mute)}
+ul{padding-left:20px;margin:6px 0}
+#insight{font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<h1>Smog Diary</h1>
+<p class="sub">Made for people in Islamabad. Check what the air means for you today, then track how you feel. Over time you will see whether bad air days match your symptoms.</p>
 
-Today’s air
-PM2.5 reading (µg/m³)
-e.g. 142
- Get this from your local monitor, a PurpleAir sensor, or the AQICN page for your city. Check today’s live reading for Islamabad, then type the PM2.5 number here.
-Who is this for?
+<section>
+<h2>Today’s air</h2>
+<label for="pm">PM2.5 reading (µg/m³)</label>
+<input id="pm" type="number" inputmode="decimal" min="0" max="999" placeholder="e.g. 142">
+<small>Get this from your local monitor, a PurpleAir sensor, or the AQICN page for your city. <a href="https://aqicn.org/city/islamabad/" target="_blank" rel="noopener">Check today’s live reading for Islamabad</a>, then type the PM2.5 number here.</small>
+<label for="grp">Who is this for?</label>
+<select id="grp">
+<option value="adult">Healthy adult</option>
+<option value="asthma">Asthma or lung condition</option>
+<option value="heart">Heart condition</option>
+<option value="child">Child</option>
+<option value="elder">Elderly</option>
+<option value="preg">Pregnant</option>
+</select>
+</section>
 
-Healthy adult
-–
-Enter a reading above
-How do you feel?
-Cough
-Headache
-Sore throat
-Itchy eyes
-Shortness of breath
-Tiredness
-Overall, how bad (0 = fine, 5 = very bad)
-0
-Save today’s entry
-Your history
-No entries yet
-Bars show AQI. The line shows how bad you felt.
-Copy data as CSV
-Clear history
-About this tool
-What is AQI? The Air Quality Index turns the amount of tiny polluting particles in the air (PM2.5) into a 0 to 500 score. The higher the number, the more harm the air can do, especially to lungs and hearts.
+<section id="gauge" style="background:#ddd">
+<div class="n" id="aqiN">–</div>
+<div class="l" id="aqiL">Enter a reading above</div>
+<div id="advice"></div>
+</section>
 
-Smog season in Islamabad: air is usually worst in the colder months, roughly November to February, when cold still air traps pollution close to the ground. Readings are often highest in the early morning and late evening, so midday is usually the better time for outdoor activity on a smoggy day.
+<section>
+<h2>How do you feel?</h2>
+<div class="chips" id="chips"></div>
+<label for="sev">Overall, how bad (0 = fine, 5 = very bad)</label>
+<input id="sev" type="number" min="0" max="5" value="0" inputmode="numeric">
+<div class="row"><button id="save">Save today’s entry</button></div>
+<small id="msg" role="status"></small>
+</section>
 
-How to use it:
+<section>
+<h2>Your history</h2>
+<div class="scroll"><svg id="chart" viewBox="0 0 600 220" width="100%" role="img" aria-label="Chart of AQI and symptom severity over time"></svg></div>
+<small>Bars show AQI. The line shows how bad you felt.</small>
+<p id="insight"></p>
+<div class="row"><button class="ghost" id="csv">Copy data as CSV</button><button class="ghost" id="clear">Clear history</button></div>
+</section>
 
-Look up today’s PM2.5 reading and type it in.
-Read the advice for your group.
-Log how you feel each day. After a week or two, the chart shows whether smoggy days match your symptoms.
-The AQI is worked out from US EPA PM2.5 bands. Your data stays in your browser and is never sent anywhere.
+<section>
+<h2>About this tool</h2>
+<p><b>What is AQI?</b> The Air Quality Index turns the amount of tiny polluting particles in the air (PM2.5) into a 0 to 500 score. The higher the number, the more harm the air can do, especially to lungs and hearts.</p>
+<p><b>Smog season in Islamabad:</b> air is usually worst in the colder months, roughly November to February, when cold still air traps pollution close to the ground. Readings are often highest in the early morning and late evening, so midday is usually the better time for outdoor activity on a smoggy day.</p>
+<p><b>How to use it:</b></p>
+<ul>
+<li>Look up today’s PM2.5 reading and type it in.</li>
+<li>Read the advice for your group.</li>
+<li>Log how you feel each day. After a week or two, the chart shows whether smoggy days match your symptoms.</li>
+</ul>
+<p><small>The AQI is worked out from US EPA PM2.5 bands. Your data stays in your browser and is never sent anywhere.</small></p>
+</section>
 
-This tool gives general guidance, not medical advice. If you have trouble breathing, chest pain, or severe symptoms, seek medical care.
+<section id="fb" hidden>
+<h2>Tell us what you think</h2>
+<p>Was it useful? Was anything confusing? Your answers help improve it.</p>
+<a id="fbl" href="#" target="_blank" rel="noopener"><button type="button">Give feedback</button></a>
+</section>
+
+<small>This tool gives general guidance, not medical advice. If you have trouble breathing, chest pain, or severe symptoms, seek medical care.</small>
+</main>
+
+<script>
+var BP=[[0,9,0,50],[9.1,35.4,51,100],[35.5,55.4,101,150],[55.5,125.4,151,200],[125.5,225.4,201,300],[225.5,325.4,301,500]];
+var LV=[
+{max:50,name:"Good",col:"#7bd389",gen:"Air is fine. Enjoy normal outdoor activity."},
+{max:100,name:"Moderate",col:"#f2dc5d",gen:"Acceptable for most people. Very sensitive people should watch for symptoms."},
+{max:150,name:"Unhealthy for sensitive groups",col:"#f5a65b",gen:"Sensitive groups should cut back on long outdoor effort."},
+{max:200,name:"Unhealthy",col:"#ef6f6c",gen:"Everyone should reduce outdoor exercise. Wear an N95 outside."},
+{max:300,name:"Very unhealthy",col:"#b57edc",gen:"Stay indoors where possible. Keep windows closed and wear an N95 if you go out."},
+{max:999,name:"Hazardous",col:"#a0485f",gen:"Avoid going outside. Use an air purifier or sealed room if you have one."}];
+var EXTRA={
+adult:"",
+asthma:"Keep your reliever inhaler close. Move to indoor activity from AQI 100.",
+heart:"Avoid hard exertion from AQI 100. Seek care for chest pain or unusual breathlessness.",
+child:"Move PE and play indoors from AQI 100. Children breathe more air for their size.",
+elder:"Limit outdoor trips from AQI 100 and avoid midday traffic areas.",
+preg:"Limit time outdoors from AQI 100 and wear a well-fitted N95 when you go out."};
+var SYM=["Cough","Headache","Sore throat","Itchy eyes","Shortness of breath","Tiredness"];
+var KEY="smogdiary.v1";
+var FEEDBACK_URL=""; // paste the Google Form link here to show the feedback button
+if(FEEDBACK_URL){document.getElementById("fbl").href=FEEDBACK_URL;document.getElementById("fb").hidden=false;}
+
+function calc(pm){
+  pm=Math.floor(pm*10)/10;
+  for(var i=0;i<BP.length;i++){var b=BP[i];
+    if(pm<=b[1]||i==BP.length-1){return Math.round((b[3]-b[2])/(b[1]-b[0])*(Math.min(pm,b[1])-b[0])+b[2]);}}
+}
+function lvl(a){for(var i=0;i<LV.length;i++)if(a<=LV[i].max)return LV[i];}
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||[];}catch(e){return [];}}
+function store(d){try{localStorage.setItem(KEY,JSON.stringify(d));return true;}catch(e){return false;}}
+var mem=load();
+function $(id){return document.getElementById(id);}
+
+function update(){
+  var v=parseFloat($("pm").value);
+  if(isNaN(v)||v<0){$("aqiN").textContent="–";$("aqiL").textContent="Enter a reading above";$("advice").innerHTML="";$("gauge").style.background="#ddd";return null;}
+  var a=calc(v),l=lvl(a);
+  $("aqiN").textContent=a;$("aqiL").textContent=l.name;$("gauge").style.background=l.col;
+  var g=$("grp").value;
+  $("advice").innerHTML="<p>"+l.gen+"</p>"+(a>100&&EXTRA[g]?"<p><b>For you:</b> "+EXTRA[g]+"</p>":"");
+  return a;
+}
+$("pm").addEventListener("input",update);
+$("grp").addEventListener("change",update);
+
+SYM.forEach(function(s,i){
+  var lb=document.createElement("label");
+  lb.innerHTML='<input type="checkbox" value="'+s+'"> '+s;
+  $("chips").appendChild(lb);
+});
+
+$("save").addEventListener("click",function(){
+  var a=update();
+  if(a===null){$("msg").textContent="Enter a PM2.5 reading first.";return;}
+  var sym=[].slice.call(document.querySelectorAll("#chips input:checked")).map(function(x){return x.value;});
+  var sev=Math.max(0,Math.min(5,parseInt($("sev").value)||0));
+  mem.push({t:new Date().toISOString().slice(0,10),pm:parseFloat($("pm").value),aqi:a,sym:sym,sev:sev});
+  var ok=store(mem);
+  $("msg").textContent=ok?"Saved.":"Saved for this visit only. Your browser blocked storage, so copy the CSV before leaving.";
+  draw();
+});
+$("clear").addEventListener("click",function(){
+  if($("clear").dataset.sure!=="1"){$("clear").dataset.sure="1";$("clear").textContent="Tap again to confirm";return;}
+  mem=[];store(mem);$("clear").dataset.sure="0";$("clear").textContent="Clear history";draw();
+});
+$("csv").addEventListener("click",function(){
+  var t="date,pm25,aqi,severity,symptoms\n"+mem.map(function(e){return [e.t,e.pm,e.aqi,e.sev,'"'+e.sym.join("; ")+'"'].join(",");}).join("\n");
+  if(navigator.clipboard){navigator.clipboard.writeText(t).then(function(){$("msg").textContent="CSV copied.";},function(){$("msg").textContent="Copy blocked by your browser.";});}
+});
+
+function draw(){
+  var d=mem.slice(-14),s=$("chart"),W=600,H=220,pl=30,pb=24,n=d.length;
+  if(!n){s.innerHTML='<text x="300" y="110" text-anchor="middle" fill="currentColor" opacity=".6">No entries yet</text>';$("insight").textContent="";return;}
+  var maxA=Math.max(200,Math.max.apply(null,d.map(function(e){return e.aqi;})));
+  var bw=(W-pl)/n,h=H-pb-10,o="";
+  o+='<line x1="'+pl+'" y1="'+(H-pb)+'" x2="'+W+'" y2="'+(H-pb)+'" stroke="currentColor" opacity=".3"/>';
+  var pts=[];
+  d.forEach(function(e,i){
+    var bh=e.aqi/maxA*h,x=pl+i*bw+bw*.15;
+    o+='<rect x="'+x+'" y="'+(H-pb-bh)+'" width="'+bw*.7+'" height="'+bh+'" rx="3" fill="'+lvl(e.aqi).col+'"/>';
+    pts.push((pl+i*bw+bw/2)+","+(H-pb-e.sev/5*h));
+    if(n<=8||i%2==0)o+='<text x="'+(pl+i*bw+bw/2)+'" y="'+(H-6)+'" font-size="10" text-anchor="middle" fill="currentColor" opacity=".7">'+e.t.slice(5)+'</text>';
+  });
+  o+='<polyline points="'+pts.join(" ")+'" fill="none" stroke="currentColor" stroke-width="2.5"/>';
+  pts.forEach(function(p){var c=p.split(",");o+='<circle cx="'+c[0]+'" cy="'+c[1]+'" r="3.5" fill="currentColor"/>';});
+  o+='<text x="2" y="14" font-size="10" fill="currentColor" opacity=".7">'+maxA+'</text>';
+  s.innerHTML=o;
+  var hi=mem.filter(function(e){return e.aqi>100;}),lo=mem.filter(function(e){return e.aqi<=100;});
+  var av=function(a){return a.reduce(function(x,e){return x+e.sev;},0)/a.length;};
+  $("insight").textContent=(hi.length>=3&&lo.length>=3)?
+    "On days above AQI 100 you felt "+av(hi).toFixed(1)+"/5 on average, compared with "+av(lo).toFixed(1)+"/5 on cleaner days.":
+    "Log at least 3 smoggy and 3 cleaner days to see how air quality affects you.";
+}
+draw();
+</script>
+</body>
+</html>
