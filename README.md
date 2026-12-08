@@ -2,7 +2,7 @@ Smog Diary
 
 A simple web tool that helps people in Islamabad understand the air quality around them and see how it affects their own health.
 
-Live demo: [add link here]
+Live demo: https://falak9900.github.io/smog-diary-/
 
 The problem
 
@@ -45,10 +45,5 @@ Planned next steps
 Pull live PM2.5 data automatically from an open air quality API.
 Add Urdu language support.
 Collect anonymous results to see local patterns across users.
-How it was made
-
-The idea came from [name of the friend who suggested it]. The app was built with AI assistance (Claude) and then reviewed and customised by [her name], who [describe what she did, e.g. tested it, wrote the About text, recruited users].
-
 Feedback
-
 https://forms.gle/r3YbBm8MaGcQoXXU9
